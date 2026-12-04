@@ -24,6 +24,7 @@
     nvidia: ["IA científica", "NVIDIA"],
     prepare: ["Physics Job", "Preparar simulación"],
     solvers: ["Motores científicos", "Simuladores"],
+    "flash-lab": ["Kaggle · Free Only", "FLASH Simulation Lab"],
     google: ["Cloud compute", "Google Cloud"],
     results: ["Ingesta", "Resultados"],
     skills: ["Toolkit", "Physics Skills"],
@@ -611,6 +612,48 @@
     } catch (e) { showResult("Error de manifiesto", prettyError(e)); }
   }
 
+  async function exportFlashBundle() {
+    const status = $("#fl-status");
+    const button = $("#fl-export");
+    button.disabled = true;
+    $("#fl-link").hidden = true;
+    try {
+      const payload = {
+        owner: $("#fl-owner").value.trim(),
+        notebook: $("#fl-notebook").value.trim(),
+        dataset: $("#fl-dataset").value.trim(),
+        archive: $("#fl-archive").value.trim(),
+        source_sha256: $("#fl-sha").value.trim().toLowerCase(),
+        site: $("#fl-site").value.trim(),
+        preset: $("#fl-preset").value,
+        ranks: Number($("#fl-ranks").value),
+        wall_minutes: Number($("#fl-minutes").value),
+        flash_par: $("#fl-par").value,
+        source_authorized: $("#fl-authorized").checked,
+      };
+      const result = await api("/api/science?op=flash_manual_bundle", {
+        method: "POST", body: JSON.stringify(payload),
+      });
+      const data = Uint8Array.from(atob(result.zip_base64), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([data], {type: "application/zip"}));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = result.filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      $("#fl-link").href = result.notebook_url;
+      $("#fl-link").hidden = false;
+      $("#fl-commands").textContent = "kaggle --version\n# Guardar solamente (alternativa 1)\nkaggle kernels push -p ./kernel --timeout " + payload.wall_minutes * 60 + " --no-run\n# Enviar y ejecutar (alternativa 2)\nkaggle kernels push -p ./kernel --timeout " + payload.wall_minutes * 60;
+      status.textContent = "Paquete preparado. ID: " + result.job_id + ". No enviado.";
+    } catch (e) {
+      status.textContent = "No se pudo preparar: " + prettyError(e);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function bind() {
     $$(".nav-item").forEach((button) => button.addEventListener("click", () => setView(button.dataset.view)));
     $$("[data-nav-target]").forEach((button) => button.addEventListener("click", () => setView(button.dataset.navTarget)));
@@ -624,6 +667,7 @@
       "#run-nvidia-chat": runNvidia,
       "#run-capability": runCapability,
       "#prepare-physics-job": prepareJob,
+      "#fl-export": exportFlashBundle,
       "#test-gcp-auth": testGcpAuth,
       "#preview-gcp-job": previewGcp,
       "#submit-gcp-job": submitGcp,
