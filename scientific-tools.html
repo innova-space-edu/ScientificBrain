@@ -35,6 +35,7 @@
 
       <div class="nav-group-title">Simulación</div>
       <button class="nav-item" data-view="prepare"><span class="nav-icon">J</span><span>Preparar simulación</span></button>
+      <button class="nav-item" data-view="flash-lab"><span class="nav-icon">F</span><span>FLASH Lab · Kaggle</span></button>
       <button class="nav-item" data-view="solvers"><span class="nav-icon">Σ</span><span>Simuladores</span></button>
       <button class="nav-item" data-view="google"><span class="nav-icon">GC</span><span>Google Cloud</span><span id="nav-google-dot" class="nav-dot"></span></button>
       <button class="nav-item" data-view="results"><span class="nav-icon">↙</span><span>Resultados</span></button>
@@ -96,6 +97,34 @@
           <div class="pipeline">
             <span><b>1</b> Pregunta</span><i>→</i><span><b>2</b> Router físico</span><i>→</i><span><b>3</b> Solver</span><i>→</i><span><b>4</b> Google / worker</span><i>→</i><span><b>5</b> Datos</span><i>→</i><span><b>6</b> Validación / UQ</span><i>→</i><span><b>7</b> PhysicsNeMo</span>
           </div>
+        </div>
+      </section>
+
+      <section class="science-view" data-view-panel="flash-lab">
+        <div class="panel-card">
+          <div class="panel-heading"><div><p class="eyebrow">Kaggle · Free Only</p><h2>FLASH Lab</h2></div><span class="state-pill warn">Preparación manual</span></div>
+          <p class="panel-copy">Genera un paquete privado para tu propia cuenta Kaggle. No se inicia ni factura ningún trabajo desde esta pantalla. GPU y envío automático pendientes de certificación.</p>
+          <div class="input-grid">
+            <label>Usuario Kaggle<input id="fl-owner" autocomplete="off" placeholder="usuario"/></label>
+            <label>Notebook privado<input id="fl-notebook" value="flash-lab" autocomplete="off"/></label>
+            <label>Dataset privado (nombre corto)<input id="fl-dataset" placeholder="flash-source"/></label>
+            <label>Archivo fuente autorizado<input id="fl-archive" placeholder="FLASH4.tar.gz"/></label>
+            <label>SHA-256 de fuente<input id="fl-sha" maxlength="64" placeholder="64 caracteres hexadecimales"/></label>
+            <label>Site de compilación (Makefile.h)<input id="fl-site" placeholder="site compatible con Kaggle"/></label>
+            <label>Problema<select id="fl-preset"><option value="brio-wu">Brio-Wu · 1D</option><option value="orszag-tang">Orszag-Tang · 2D</option></select></label>
+            <label>Procesos MPI<input id="fl-ranks" type="number" min="1" max="4" value="2"/></label>
+            <label>Tiempo máximo (min)<input id="fl-minutes" type="number" min="1" max="360" value="30"/></label>
+          </div>
+          <label>Archivo flash.par completo<textarea id="fl-par" rows="8" placeholder="Pega el archivo completo del problema de referencia y ajusta sus parámetros."></textarea></label>
+          <p class="panel-copy">Confirma las unidades, condiciones de frontera y parámetros válidos de tu versión. Se necesita un site compatible con MPI/HDF5 en la imagen de Kaggle; el paquete no instala dependencias.</p>
+          <label class="check-inline"><input id="fl-authorized" type="checkbox"/> Tengo autorización para ejecutar esta copia de FLASH en mi entorno privado de Kaggle.</label>
+          <div class="tools-actions"><button id="fl-export" class="primary" type="button">Preparar paquete ZIP</button><a href="https://www.kaggle.com/code" target="_blank" rel="noopener noreferrer">Abrir Kaggle</a></div>
+          <p id="fl-status" role="status" aria-live="polite">Ningún trabajo enviado.</p>
+          <details class="advanced-inline"><summary>Terminal asistida: instrucciones</summary>
+          <p>Extrae el ZIP en un workspace privado de tu cuenta. Verifica la sesión y la CLI. Guardar sin ejecutar y enviar son alternativas.</p>
+          <pre id="fl-commands">kaggle --version</pre>
+          <p>Consulta el notebook en Kaggle y registra la versión devuelta. No reenvíes si el estado es incierto. La recuperación automática y la terminal remota aún no están habilitadas.</p></details>
+          <a id="fl-link" hidden target="_blank" rel="noopener noreferrer">Abrir notebook configurado (si existe)</a>
         </div>
       </section>
 

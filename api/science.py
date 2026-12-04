@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
 from scientific_brain.auth import require_user
+from scientific_brain.kaggle_flash_bundle import manual_flash_bundle
 from scientific_brain.collaboration import CollaborativeResearchService
 from scientific_brain.graph_service import ScientificGraphService
 from scientific_brain.graph_store import ScientificGraphStore
@@ -162,6 +163,9 @@ class handler(BaseHTTPRequestHandler):
         op = self._op()
         try:
             payload = self._body()
+            if op == "flash_manual_bundle":
+                self._write(200, manual_flash_bundle(payload))
+                return
             if op == "gcp_batch_preview":
                 job = payload.get("job") or {}
                 if not isinstance(job, dict):
