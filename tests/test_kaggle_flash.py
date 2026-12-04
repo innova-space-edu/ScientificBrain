@@ -88,3 +88,28 @@ def test_output_job_binding():
     assert validate_output_manifest(manifest(), job_id="j1") == ["flash/plot.h5"]
     with pytest.raises(ValueError):
         validate_output_manifest(manifest(), job_id="other")
+
+
+def test_terminal_commands_and_version_guard():
+    from scientific_brain.kaggle_flash import terminal_command_plan
+    p = terminal_command_plan(job(), binding(), available_cpus=4,
+                              available_memory_gb=8, confirmed_version=7)
+    steps = {s["name"]: s for s in p["steps"]}
+    assert steps["submit"]["argv"] == [
+        "kaggle", "kernels", "push", "-p", "./kernel", "--timeout", "3600"]
+    assert steps["submit"]["requires_dispatch_guard"]
+    assert "--no-run" in steps["save_only"]["argv"]
+    assert steps["retrieve"]["argv"] == [
+        "kaggle", "kernels", "output", "researcher/flash-lab/7", "-p", "./results"]
+    assert p["execution_state"] == "prepared"
+    q = terminal_command_plan(job(), binding(), available_cpus=4, available_memory_gb=8)
+    assert "retrieve" not in {s["name"] for s in q["steps"]}
+
+
+def test_terminal_gpu_requires_certified_accelerator():
+    from scientific_brain.kaggle_flash import terminal_command_plan
+    with pytest.raises(ValueError):
+        terminal_command_plan(job(gpus=1), binding(), available_cpus=4,
+                              available_memory_gb=8, verified_gpu_profile=True,
+                              gpu_authorized=True, gpu_remaining_minutes=120,
+                              platform_gpu_remaining_minutes=120)
