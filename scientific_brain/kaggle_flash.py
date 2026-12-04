@@ -128,3 +128,36 @@ def validate_output_manifest(manifest: dict, *, job_id: str) -> list[str]:
     if not paths:
         raise ValueError("No scientific artifacts")
     return paths
+
+
+def terminal_command_plan(job: PhysicsJob, binding: KaggleBinding, *,
+                          confirmed_version: int | None = None, **verified_resources) -> dict:
+    """Generate CLI argv, never execute. Worker must enforce dispatch guards."""
+    import shlex
+
+    plan = prepare_kaggle_flash(job, binding, **verified_resources)
+    if plan["kernel_metadata"]["enable_gpu"]:
+        raise ValueError("Manual GPU dispatch requires a certified accelerator profile")
+
+    def step(name, argv, mutates=False):
+        return {"name": name, "argv": argv, "display": shlex.join(argv),
+                "requires_dispatch_guard": mutates}
+
+    push = ["kaggle", "kernels", "push", "-p", "./kernel",
+            "--timeout", str(plan["resources"]["wall_minutes"] * 60)]
+    steps = [step("check_cli", ["kaggle", "--version"]),
+             step("save_only", push + ["--no-run"], True),
+             step("submit", push, True)]
+    if confirmed_version is not None:
+        ref = version_ref(binding, confirmed_version)
+        steps.extend([
+            step("status", ["kaggle", "kernels", "status", ref]),
+            step("files", ["kaggle", "kernels", "files", ref]),
+            step("retrieve", ["kaggle", "kernels", "output", ref, "-p", "./results"]),
+        ])
+    return {"notebook_url": binding.url, "billing_policy": "free_only",
+            "execution_state": "prepared", "steps": steps,
+            "confirmed_version": confirmed_version,
+            "note": "Use private per-job staging and official CLI. Save and submit "
+                    "are alternatives. Reconcile uncertain submissions before retry. "
+                    "Validate results before import."}
